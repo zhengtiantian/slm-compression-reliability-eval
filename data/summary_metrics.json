@@ -1,0 +1,280 @@
+{
+  "metadata": {
+    "title": "Quantisation Drift, Knowledge Distillation Scaling, and Evaluation Reliability in Small Language Models",
+    "note_type": "Empirical Technical Note",
+    "date": "2026-12-21",
+    "domain_framing": "Large-scale structured corporate news-text classification and retrieval benchmark (2018-2026)",
+    "training_hardware": "NVIDIA RTX PRO 6000 (96 GB, BF16, PyTorch + PEFT LoRA)",
+    "inference_hardware": "Apple Silicon Mac (MLX BF16 / LM Studio 4-bit)",
+    "blind_audit_weighting": {
+      "n_disagree_pool": 1375,
+      "n_unanimous_pool": 627,
+      "n_total_pool": 2002,
+      "w_unanimous": 0.3132,
+      "n_judged_disagree": 200,
+      "n_judged_unanimous": 40
+    }
+  },
+  "study1_quantization_runtime_parity": {
+    "qwen3_5_9b": [
+      {
+        "comparison": "Mac 4-bit (LM Studio) self-repeat",
+        "dataset": "check",
+        "n": 1002,
+        "all3_pct": 93.0,
+        "event_pct": 98.1,
+        "sent_bin_pct": 96.4,
+        "strength_pct": 96.9,
+        "within_0_2_pct": 98.4,
+        "pearson_r": 0.978
+      },
+      {
+        "comparison": "Mac 4-bit (LM Studio) vs GPU BF16",
+        "dataset": "realmix",
+        "n": 1000,
+        "all3_pct": 71.1,
+        "event_pct": 87.8,
+        "sent_bin_pct": 83.7,
+        "strength_pct": 89.3,
+        "within_0_2_pct": 90.9,
+        "pearson_r": 0.817
+      },
+      {
+        "comparison": "Mac 4-bit (LM Studio) vs GPU BF16 (run 1)",
+        "dataset": "check",
+        "n": 1002,
+        "all3_pct": 64.7,
+        "event_pct": 85.1,
+        "sent_bin_pct": 80.5,
+        "strength_pct": 86.4,
+        "within_0_2_pct": 87.4,
+        "pearson_r": 0.828
+      },
+      {
+        "comparison": "Mac 4-bit (LM Studio) vs GPU BF16 (run 2)",
+        "dataset": "check",
+        "n": 1002,
+        "all3_pct": 65.3,
+        "event_pct": 85.3,
+        "sent_bin_pct": 80.3,
+        "strength_pct": 87.3,
+        "within_0_2_pct": 87.3,
+        "pearson_r": 0.826
+      }
+    ],
+    "qwen3_5_9b_controlled_n200": [
+      {
+        "comparison": "Mac 4-bit (LM Studio) self-repeat",
+        "dataset": "check",
+        "n": 200,
+        "all3_pct": 91.5
+      },
+      {
+        "comparison": "Direct mlx_lm 4-bit (bs=1) vs LM Studio",
+        "dataset": "realmix",
+        "n": 200,
+        "all3_pct": 86.0
+      },
+      {
+        "comparison": "Direct mlx_lm 4-bit (bs=1) vs LM Studio (run 1 / run 2)",
+        "dataset": "check",
+        "n": 200,
+        "all3_run1_pct": 83.5,
+        "all3_run2_pct": 86.0
+      },
+      {
+        "comparison": "Direct mlx_lm 4-bit (batched) vs LM Studio",
+        "dataset": "realmix",
+        "n": 200,
+        "all3_pct": 80.5
+      },
+      {
+        "comparison": "Direct mlx_lm 4-bit (batched) vs LM Studio (run 1 / run 2)",
+        "dataset": "check",
+        "n": 200,
+        "all3_run1_pct": 80.5,
+        "all3_run2_pct": 80.0
+      },
+      {
+        "comparison": "GPU BF16 (bs=1) vs LM Studio",
+        "dataset": "realmix",
+        "n": 200,
+        "all3_pct": 69.0
+      },
+      {
+        "comparison": "GPU BF16 (bs=1) vs LM Studio (run 1 / run 2)",
+        "dataset": "check",
+        "n": 200,
+        "all3_run1_pct": 63.0,
+        "all3_run2_pct": 66.0
+      }
+    ],
+    "gemma_4_e4b": [
+      {
+        "comparison": "Mac 4-bit (LM Studio) self-repeat",
+        "dataset": "check",
+        "n": 1002,
+        "all3_pct": 98.2,
+        "event_pct": 99.8,
+        "sent_bin_pct": 98.7,
+        "strength_pct": 99.5,
+        "within_0_2_pct": 99.7,
+        "pearson_r": 0.993
+      },
+      {
+        "comparison": "Mac 4-bit (LM Studio) vs GPU BF16",
+        "dataset": "realmix",
+        "n": 1000,
+        "all3_pct": 74.2,
+        "event_pct": 93.2,
+        "sent_bin_pct": 83.9,
+        "strength_pct": 90.8,
+        "within_0_2_pct": 94.3,
+        "pearson_r": 0.922
+      },
+      {
+        "comparison": "Mac 4-bit (LM Studio) vs GPU BF16 (run 1)",
+        "dataset": "check",
+        "n": 1002,
+        "all3_pct": 70.2,
+        "event_pct": 92.8,
+        "sent_bin_pct": 80.1,
+        "strength_pct": 88.3,
+        "within_0_2_pct": 92.0,
+        "pearson_r": 0.915
+      },
+      {
+        "comparison": "Mac 4-bit (LM Studio) vs GPU BF16 (run 2)",
+        "dataset": "check",
+        "n": 1002,
+        "all3_pct": 70.2,
+        "event_pct": 92.6,
+        "sent_bin_pct": 80.5,
+        "strength_pct": 88.3,
+        "within_0_2_pct": 92.3,
+        "pearson_r": 0.919
+      }
+    ],
+    "bf16_cuda_vs_mlx_students": [
+      {"model": "Qwen3-1.7B Phase 0 (merged BF16)", "dataset": "realmix", "n": 1000, "all3_pct": 99.3, "exact_text_pct": 98.7},
+      {"model": "Qwen3-1.7B Phase 0 (merged BF16)", "dataset": "check", "n": 1002, "all3_pct": 99.0, "exact_text_pct": 98.7},
+      {"model": "Qwen3-1.7B Phase 0 (merged BF16)", "dataset": "daily", "n": 2093, "all3_pct": 98.4, "exact_text_pct": 98.1},
+      {"model": "Qwen3-1.7B G5 label (96.8K)", "dataset": "check", "n": 1002, "exact_text_pct": 98.10},
+      {"model": "Qwen3-1.7B G5 label (96.8K)", "dataset": "realmix", "n": 1000, "exact_text_pct": 98.20},
+      {"model": "Qwen3-4B G5 label (96.8K)", "dataset": "check", "n": 1002, "exact_text_pct": 99.00},
+      {"model": "Qwen3-4B G5 label (96.8K)", "dataset": "realmix", "n": 1000, "exact_text_pct": 98.60},
+      {"model": "Qwen3-1.7B G5 relevance (96.8K)", "dataset": "gold", "n": 496, "exact_text_pct": 99.60},
+      {"model": "Qwen3-1.7B G9 v3 (64-tok)", "dataset": "check", "n": 1002, "exact_text_pct": 97.70},
+      {"model": "Qwen3-1.7B G9 v3 (64-tok)", "dataset": "realmix", "n": 1000, "exact_text_pct": 97.60},
+      {"model": "Qwen3-1.7B G9 v3b (64-tok)", "dataset": "check", "n": 1002, "exact_text_pct": 96.61},
+      {"model": "Qwen3-1.7B G9 v3b (64-tok)", "dataset": "realmix", "n": 1000, "exact_text_pct": 97.40}
+    ]
+  },
+  "study2_blind_teacher_audit": {
+    "teachers": [
+      {"model": "Mac Qwen3.5-9B (4-bit)", "disagreement_pct": 38.0, "unanimous_pct": 85.0, "full_set_est_pct": 52.7, "precision": "4-bit"},
+      {"model": "Mac Gemma-4-E4B (4-bit)", "disagreement_pct": 43.5, "unanimous_pct": 85.0, "full_set_est_pct": 56.5, "precision": "4-bit"},
+      {"model": "Gemma-4-E4B (BF16)", "disagreement_pct": 45.0, "unanimous_pct": 85.0, "full_set_est_pct": 57.5, "precision": "BF16"},
+      {"model": "Qwen3.5-35B-A3B (BF16)", "disagreement_pct": 49.0, "unanimous_pct": 82.5, "full_set_est_pct": 59.5, "precision": "BF16"},
+      {"model": "Qwen3.5-9B (BF16)", "disagreement_pct": 47.5, "unanimous_pct": 87.5, "full_set_est_pct": 60.0, "precision": "BF16"},
+      {"model": "Qwen3.5-27B (BF16)", "disagreement_pct": 49.5, "unanimous_pct": 87.5, "full_set_est_pct": 61.4, "precision": "BF16"},
+      {"model": "Qwen3.8-27B (BF16)", "disagreement_pct": 60.0, "unanimous_pct": 87.5, "full_set_est_pct": 68.6, "precision": "BF16"},
+      {"model": "Gemma-4-31B (BF16)", "disagreement_pct": 65.0, "unanimous_pct": 87.5, "full_set_est_pct": 72.0, "precision": "BF16"},
+      {"model": "Gemini Decision 1 (v1)", "disagreement_pct": 82.5, "unanimous_pct": 85.0, "full_set_est_pct": 83.3, "precision": "API"},
+      {"model": "Gemini Decision 1 (v2)", "disagreement_pct": 83.0, "unanimous_pct": 85.0, "full_set_est_pct": 83.6, "precision": "API"}
+    ],
+    "gd1_vs_gemma31b_disagreement_pp": {"diff": 15.0, "ci95_low": 6.5, "ci95_high": 23.5, "note": "Argmax sentiment level"},
+    "packed10_vs_single_n2002": {
+      "n": 2002,
+      "all3_same_pct": 57.2,
+      "event_same_pct": 83.7,
+      "strength_same_pct": 74.9,
+      "sent_bin_same_pct": 89.0
+    }
+  },
+  "study3_distillation": {
+    "scaling_qwen3_1_7b": [
+      {"config": "Mac 4-bit 9B teacher (115K)", "rows": 115000, "epochs": 1, "gd1_all3_pct": 32.0, "blind_dis_pct": 41.0, "blind_una_pct": 85.0, "blind_est_pct": 54.8, "sent_within_0_2_pct": 80.3},
+      {"config": "GD1 9.6K (1 ep)", "rows": 9585, "epochs": 1, "gd1_all3_pct": 57.3, "blind_dis_pct": 76.0, "blind_una_pct": 95.0, "blind_est_pct": 82.0, "sent_within_0_2_pct": 93.6},
+      {"config": "GD1 9.6K (3 ep)", "rows": 9585, "epochs": 3, "gd1_all3_pct": 63.5, "blind_dis_pct": 80.0, "blind_una_pct": 82.5, "blind_est_pct": 80.8, "sent_within_0_2_pct": 95.9},
+      {"config": "GD1 54.8K hard (2 ep)", "rows": 54765, "epochs": 2, "gd1_all3_pct": 68.0, "blind_dis_pct": 83.5, "blind_una_pct": 87.5, "blind_est_pct": 84.8, "sent_within_0_2_pct": 97.4},
+      {"config": "GD1 54.8K soft-sampled (109.5K, 1 ep)", "rows": 109530, "epochs": 1, "gd1_all3_pct": 64.8, "blind_dis_pct": 84.0, "blind_una_pct": 97.5, "blind_est_pct": 88.2, "sent_within_0_2_pct": 92.2, "caveat": "n=40 unanimous variance inflates full-set estimate; lower agreement with deterministic teacher sentiment"},
+      {"config": "GD1 96.8K hard (2 ep, selected)", "rows": 96816, "epochs": 2, "gd1_all3_pct": 69.2, "event_pct": 87.1, "strength_pct": 91.1, "blind_dis_pct": 84.5, "blind_una_pct": 87.5, "blind_est_pct": 85.4, "sent_within_0_2_pct": 98.1, "unparsed": 0}
+    ],
+    "capacity_96_8k_labelling": [
+      {"model": "Qwen3-0.6B", "blind_est_pct": 81.1, "gd1_all3_pct": 66.5, "mlx_art_per_s": "30-32"},
+      {"model": "Qwen3.5-0.8B", "blind_est_pct": 79.5, "gd1_all3_pct": 64.3, "mlx_art_per_s": null},
+      {"model": "Gemma-4-E2B", "blind_est_pct": 83.0, "gd1_all3_pct": 70.2, "mlx_art_per_s": null},
+      {"model": "Qwen3-1.7B", "blind_est_pct": 85.4, "gd1_all3_pct": 69.2, "mlx_art_per_s": "17.2"},
+      {"model": "Qwen3-4B", "blind_est_pct": 84.8, "gd1_all3_pct": 72.7, "mlx_art_per_s": "~2x slower than 1.7B"},
+      {"model": "1.7B + E2B avg ensemble", "blind_est_pct": 84.8, "gd1_all3_pct": 70.3, "mlx_art_per_s": null}
+    ],
+    "binary_relevance_gold_n496": [
+      {"model": "Prior student (9B v4, 22.7K)", "accuracy_pct": 80.8, "false_yes": 71, "false_no": 24, "mlx_art_per_s": "~21"},
+      {"model": "Qwen3.5-9B v4 teacher", "accuracy_pct": 81.2, "false_yes": 69, "false_no": 24, "mlx_art_per_s": "2.22"},
+      {"model": "GD1 teacher (p>=0.5)", "accuracy_pct": 86.5, "false_yes": 26, "false_no": 41, "mlx_art_per_s": "API"},
+      {"model": "Qwen3-0.6B (96.8K GD1)", "accuracy_pct": 83.7, "false_yes": 33, "false_no": 48, "mlx_art_per_s": null},
+      {"model": "Qwen3.5-0.8B (96.8K GD1)", "accuracy_pct": 85.5, "false_yes": 34, "false_no": 38, "mlx_art_per_s": null},
+      {"model": "Qwen3-1.7B (96.8K GD1, selected)", "accuracy_pct": 86.1, "false_yes": 29, "false_no": 40, "mlx_art_per_s": "~21"}
+    ],
+    "multitask_v3_n2002": {
+      "v3_cuda": {
+        "train_rows": 96814, "all3_pct": 71.1, "event_v3_pct": 89.6, "strength_pct": 91.9, "sent_within_0_2_pct": 97.6,
+        "leadership_hit": 57, "leadership_total": 68, "theme_p_pct": 80.3, "theme_r_pct": 62.6, "theme_f1_pct": 70.3,
+        "theme_exact_set_pct": 86.7, "impact_exact_pct": 80.3, "impact_pairs": 239, "impact_nonzero_same_sign_pct": 73.9,
+        "unparsed": 0, "wrong_length": 0
+      },
+      "v3_mlx": {
+        "all3_pct": 71.3, "event_v3_pct": 89.8, "impact_nonzero_same_sign_pct": 75.4
+      },
+      "v3b_cuda": {
+        "train_rows": 132640, "all3_pct": 70.5, "event_v3_pct": 89.7, "strength_pct": 92.2, "sent_within_0_2_pct": 97.7,
+        "leadership_hit": 59, "leadership_total": 68, "theme_p_pct": 80.4, "theme_r_pct": 73.1, "theme_f1_pct": 76.6,
+        "theme_exact_set_pct": 88.7, "impact_exact_pct": 79.1, "impact_pairs": 239, "impact_nonzero_same_sign_pct": 78.3,
+        "unparsed": 0, "wrong_length": 0
+      },
+      "v3b_mlx": {
+        "all3_pct": 70.0, "event_v3_pct": 89.7, "impact_nonzero_same_sign_pct": 79.7
+      },
+      "per_theme_f1_cuda": [
+        {"theme": "ai_capex", "teacher_pos": 130, "v3_f1": 38, "v3b_f1": 64},
+        {"theme": "energy_oil", "teacher_pos": 111, "v3_f1": 86, "v3b_f1": 87},
+        {"theme": "supply_chain", "teacher_pos": 79, "v3_f1": 69, "v3b_f1": 77},
+        {"theme": "consumer_demand", "teacher_pos": 64, "v3_f1": 76, "v3b_f1": 77},
+        {"theme": "elections_policy", "teacher_pos": 59, "v3_f1": 67, "v3b_f1": 71},
+        {"theme": "geopolitics_war", "teacher_pos": 39, "v3_f1": 86, "v3b_f1": 87},
+        {"theme": "rates_inflation", "teacher_pos": 23, "v3_f1": 79, "v3b_f1": 83},
+        {"theme": "antitrust", "teacher_pos": 16, "v3_f1": 71, "v3b_f1": 76},
+        {"theme": "ai_policy", "teacher_pos": 12, "v3_f1": 15, "v3b_f1": 29},
+        {"theme": "crypto", "teacher_pos": 11, "v3_f1": 88, "v3b_f1": 92},
+        {"theme": "health_policy", "teacher_pos": 9, "v3_f1": 94, "v3b_f1": 95},
+        {"theme": "export_controls", "teacher_pos": 4, "v3_f1": 22, "v3b_f1": 20},
+        {"theme": "tariffs_trade", "teacher_pos": 3, "v3_f1": 67, "v3b_f1": 57},
+        {"theme": "memory_cycle", "teacher_pos": 1, "v3_f1": 0, "v3b_f1": 0}
+      ],
+      "deployment": {
+        "historical_articles_relabelled": "1.78M (2018-2026)",
+        "shadow_trial_days": 7,
+        "shadow_trial_articles": 15413,
+        "shadow_relevance_agreement_pct": 83.8,
+        "shadow_unparsed": 0
+      }
+    }
+  },
+  "study4_judge_calibration": {
+    "reference_pairs_n": 150,
+    "judges": [
+      {"judge": "Gemma v1 rubric", "exact_pct": 62.0, "cohens_kappa": 0.414, "linear_weighted_kappa": null, "strict_g2_kappa": null},
+      {"judge": "Gemma v2 rubric (production)", "exact_pct": 79.3, "cohens_kappa": 0.670, "linear_weighted_kappa": 0.758, "strict_g2_kappa": 0.761, "pilot_kappa": 0.74},
+      {"judge": "Qwen3.8-27B v3 rubric (robustness)", "exact_pct": 73.3, "cohens_kappa": 0.575, "linear_weighted_kappa": 0.698, "strict_g2_kappa": 0.853}
+    ],
+    "retrieval_stability_2487_pairs": {
+      "n_queries": 60,
+      "n_pairs": 2487,
+      "bootstrap_resamples": 5000,
+      "ndcg10_v2": {"dense": 0.803, "hybrid_k60": 0.797, "sparse": 0.683},
+      "dense_vs_hybrid_v2_delta": {"mean": -0.005, "ci95_low": -0.043, "ci95_high": 0.033},
+      "dense_vs_hybrid_v3_delta": {"mean": 0.026, "ci95_low": -0.014, "ci95_high": 0.067}
+    }
+  }
+}
