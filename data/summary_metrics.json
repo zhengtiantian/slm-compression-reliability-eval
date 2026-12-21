@@ -4,8 +4,8 @@
     "note_type": "Empirical Technical Note",
     "date": "2026-12-21",
     "domain_framing": "Large-scale structured corporate news-text classification and retrieval benchmark (2018-2026)",
-    "training_hardware": "NVIDIA RTX PRO 6000 (96 GB, BF16, PyTorch + PEFT LoRA)",
-    "inference_hardware": "Apple Silicon Mac (MLX BF16 / LM Studio 4-bit)",
+    "training_hardware": "Google Colab (G4 runtime): NVIDIA RTX PRO 6000 (96 GB, BF16, PyTorch + PEFT LoRA; 11.2 vs 1.6 steps/s local, ~7x speedup)",
+    "inference_hardware": "MacBook Pro (Apple M5 Pro, 15-core CPU, 48 GB unified memory; MLX BF16 / LM Studio 4-bit)",
     "blind_audit_weighting": {
       "n_disagree_pool": 1375,
       "n_unanimous_pool": 627,
