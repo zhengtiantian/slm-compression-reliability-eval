@@ -9,6 +9,14 @@
 
 ---
 
+## Background and Objective
+
+This work audits a local, high-throughput **structured news-annotation and semantic retrieval pipeline** built to process **1.78M English corporate news articles (2018–2026)** on a single workstation (**MacBook Pro, Apple M5 Pro, 48 GB unified memory**). Each incoming article requires three sequential stages: (i) **binary entity-relevance filtering** to discard incidental mentions, (ii) **multi-field structured classification** (event type, sentiment, signal strength, thematic tags, and cross-entity spillover impacts), and (iii) **calibrated evaluation** for local retrieval-augmented search.
+
+Running a frontier cloud API on all 1.78M historical records and daily streams is cost-prohibitive. Conversely, serving 9B–31B open models locally is too slow for full-corpus relabelling (e.g., `2.22` articles/s for local `Qwen3.5-9B`) and relies on 4-bit quantisation that silently alters decision boundaries; meanwhile, off-the-shelf 0.6B–4B models lack task accuracy. To resolve this tension, I implemented a **cloud-distillation to local-BF16** workflow—fine-tuning compact `0.6B–4B` students via BF16 LoRA on Google Colab (G4) and deploying them locally via Apple Silicon MLX—and conducted four controlled studies to diagnose the main reliability failure modes: quantisation and runtime drift, teacher label noise, long-tail class collapse, and uncalibrated local LLM judges.
+
+---
+
 ## Summary of Findings
 
 1. **4-bit quantisation and runtime differences cause severe output drift relative to BF16.** On identical inputs (`n=1,000`–`1,002`), local 4-bit `Qwen3.5-9B` served via LM Studio agrees with its own GPU BF16 weights on only **64.7–71.1%** of exact three-field labels (vs **93.0%** self-repeat); `Gemma-4-E4B` drops to **70.2–74.2%** (vs **98.2%** self-repeat). By contrast, BF16 LoRA student checkpoints run identically across CUDA (PyTorch) and Apple Silicon (MLX) at **98.1–99.6%** exact agreement.
@@ -26,6 +34,22 @@ All experiments operate on a large-scale corpus of English corporate news texts 
 - **Three-field classification (`label`):** Given `symbol (name)`, title, and the first 500 characters of body text, emit `{event_type}|{sentiment}|{signal_strength}`, where `event_type ∈ {earnings, MA, regulation, product, competition, macro, other}`, `sentiment ∈ [-1.0, +1.0]` (0.1 grid; bucketed into 5 bins at `-0.5, -0.15, +0.15, +0.5` for exact agreement), and `signal_strength ∈ {low, medium, high}`.
 - **Binary relevance (`relevance`):** Given `Company`, title, and first 600 body characters, emit `YES` or `NO` indicating whether the article materially concerns the named entity.
 - **Multi-task structured extension (`v3`):** Adds a `leadership` event class, multi-label tagging across 14 thematic categories, and ordinal spillover scores `{-2, -1, 0, +1, +2}` for up to 5 referenced or peer entities in a single output string (`max_tokens=64`).
+
+**Illustrative input → output example (synthetic).** All three tasks use compact, instruction-free prompts so schema and classification behaviour are learned inside the weights:
+
+```text
+Input (compact prompt):
+  ACME (Acme Semiconductor)
+  Title: Acme expands packaging capacity with Beta Foundry for next-gen AI accelerators
+  Content: Acme Semiconductor announced a multi-year packaging agreement with Beta Foundry...
+  Others: BETA (Beta Foundry), GAMMA (Gamma Cloud)
+
+Stage 1 — Relevance (binary):        YES
+Stage 2 — 3-field label:             product|+0.4|medium
+Stage 3 — Multi-task v3 (5 fields):  product|+0.4|medium|ai_capex,supply_chain|+1,0
+```
+
+Stage 1 gates which articles proceed to Stages 2–3, and the resulting structured fields populate the local metadata index used by the retrieval pipeline evaluated in Study 4.
 
 **Training recipe and hardware.** LoRA adapters (`r=16`, `α=32`, dropout `0.0`, all linear layers: `q/k/v/o/gate/up/down_proj`) were trained in BF16 on **Google Colab (G4 runtime: NVIDIA RTX PRO 6000, 96 GB)** using PyTorch + PEFT (`AdamW`, weight decay `0.01`, linear warmup 300 steps to `1.5e-4`, cosine decay to `1e-5`, batch size `8`, max length `512` tokens). Compared with local training, the Colab G4 run reached **`11.2` vs `1.6` steps/s (~7× speedup, ~21 min on 50K rows)**. Chain-of-thought reasoning is suppressed at both training and inference time via an empty `<think>\n\n</think>` prefix. The first target token (event class) receives `3×` cross-entropy weight. Trained adapters are converted back to MLX layout (`A.T`, `B.T`) and deployed/benchmarked locally on a **MacBook Pro (Apple M5 Pro, 15-core CPU, 48 GB unified memory)** via MLX BF16 (no re-quantisation) and LM Studio 4-bit.
 
