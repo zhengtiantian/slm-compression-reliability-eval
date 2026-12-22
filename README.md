@@ -59,7 +59,7 @@ Stage 1 gates which articles proceed to Stages 2–3, and the resulting structur
 
 ## 2. Study 1: Quantisation and Inference-Runtime Parity Drift
 
-Local distillation pipelines frequently rely on 4-bit quantised models served via desktop runtimes as pseudo-labelling teachers. To test whether 4-bit serving preserves the full-precision teacher's decision boundary, I compared local 4-bit models (LM Studio) against the **exact same weights** in BF16 on a GPU, and separately isolated inference-runtime and batching effects on controlled `n=200` slices.
+Local distillation pipelines frequently rely on 4-bit quantised models served via desktop runtimes as pseudo-labelling teachers. To test whether 4-bit serving preserves the full-precision teacher's decision boundary, I compared local 4-bit models (LM Studio) against GPU BF16 models derived from the **same base checkpoint**, and separately isolated inference-runtime and batching effects on controlled `n=200` slices.
 
 | Model & Comparison | Split (`n`) | All-3 Exact (%) | Event (%) | Sent. Bin (%) | Strength (%) | Within ±0.2 (%) | Pearson `r` |
 |---|---:|---:|---:|---:|---:|---:|---:|
