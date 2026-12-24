@@ -186,9 +186,9 @@ To keep claims strictly grounded in measured evidence, the following limitations
 
 These empirical gaps motivate three open research questions for further computer science investigation:
 
-- **RQ1 (Compression-induced explanation drift):** How do low-bit quantisation (`4-bit`/`8-bit`) and knowledge distillation alter *decision rationales and faithfulness*—not merely label accuracy—in 1B–4B SLMs across different inference runtimes?
-- **RQ2 (Explanation- and reliability-aware distillation):** Can structured distillation incorporate lightweight faithfulness constraints or calibration targets so compact SLMs preserve *why* a teacher made a decision without collapsing rare-class recall or sacrificing throughput?
-- **RQ3 (Architecture- and compression-aware evaluation):** How should evaluation metrics separate genuine reliability improvements from metric artefacts (such as score-distribution shift, rubric boundary noise, or attribution spread) when comparing compressed SLMs across deployment stacks?
+- **RQ1 (Stage-by-stage compression drift):** When a small language model is distilled, structurally pruned (width and depth) with recovery distillation, and quantised (`8-bit`/`4-bit`) across serving engines, how much output agreement, token-level attribution stability, rare-class recall, and confidence calibration survive at each stage?
+- **RQ2 (Attribution-guided distillation, pruning, and quantisation):** Can a token-level extension of explanation-alignment divergence (such as `KL-XAI`) guide distillation losses, task-aware structured pruning (heads, layers, and width–depth choices while protecting rare classes), and mixed-precision `8-bit`/`4-bit` layer selection without requiring long reasoning traces at inference time?
+- **RQ3 (Compression limits and reliability boundaries):** Because standard XAI and accuracy metrics can disagree across architectures, how far can model size and bit-width be reduced before reliability breaks down—evaluated jointly with confidence intervals and selective abstention (`risk–coverage` curves)—and how can one choose the smallest configuration that meets a task's reliability target?
 
 ---
 
