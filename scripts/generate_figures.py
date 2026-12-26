@@ -69,9 +69,9 @@ def make_fig1() -> None:
         "Qwen3.5-9B 4-bit vs GPU BF16\n(check / realmix, n=1,002/1,000)",
     ]
     # Use midpoints where two splits exist and draw clean range whiskers
-    vals_a = [99.6, 99.3, 98.1, 98.2, 93.0, 84.8, 80.3, 72.2, 67.9]
-    lows_a = [99.6, 99.3, 98.1, 98.2, 93.0, 83.5, 80.0, 70.2, 64.7]
-    highs_a = [99.6, 99.3, 98.1, 98.2, 93.0, 86.0, 80.5, 74.2, 71.1]
+    vals_a = [99.6, 99.3, 98.1, 98.2, 93.0, 84.8, 82.0, 72.2, 67.9]
+    lows_a = [99.6, 99.3, 98.1, 98.2, 93.0, 83.5, 80.5, 70.2, 64.7]
+    highs_a = [99.6, 99.3, 98.1, 98.2, 93.0, 86.0, 83.5, 74.2, 71.1]
     colors_a = [GREEN, GREEN, GREEN, BLUE, BLUE, AMBER, AMBER, RED, RED]
 
     y_a = np.arange(len(labels_a))[::-1]

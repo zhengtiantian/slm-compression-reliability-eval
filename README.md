@@ -19,11 +19,11 @@ Running a frontier cloud API on all 1.78M historical records and daily streams i
 
 ## Summary of Findings
 
-1. **4-bit quantisation and runtime differences cause severe output drift relative to BF16.** On identical inputs (`n=1,000`–`1,002`), local 4-bit `Qwen3.5-9B` served via LM Studio agrees with its own GPU BF16 weights on only **64.7–71.1%** of exact three-field labels (vs **93.0%** self-repeat); `Gemma-4-E4B` drops to **70.2–74.2%** (vs **98.2%** self-repeat). By contrast, BF16 LoRA student checkpoints run identically across CUDA (PyTorch) and Apple Silicon (MLX) at **98.1–99.6%** exact agreement.
+1. **4-bit quantisation and runtime differences cause severe output drift relative to BF16.** On identical inputs (`n=1,000`–`1,002`), local 4-bit `Qwen3.5-9B` served via LM Studio agrees with its own GPU BF16 weights on only **64.7–71.1%** of exact three-field labels (vs **93.0%** self-repeat); `Gemma-4-E4B` drops to **70.2–74.2%** (vs **98.2%** self-repeat). With LM Studio removed and both sides run one article at a time (`n=200` per split), 4-bit MLX and BF16 GPU outputs still agree on only **73.5–74.0%**. By contrast, merged BF16 LoRA students reproduce almost identically across CUDA (PyTorch) and Apple Silicon (MLX): **98.1–99.6%** exact agreement for single-task students and **96.6–97.7%** for the longer multi-task outputs.
 2. **Teacher noise, not student capacity, was the primary bottleneck.** Replacing noisy local 4-bit teachers (`52.7%`–`56.5%` blind full-set estimate) with a calibrated closed-set teacher (`Gemini Decision 1`, `83.6%`) raised a distilled `Qwen3-1.7B` student from **54.8%** to **85.4%** blind accuracy (`+30.6` pp) and raised binary relevance accuracy from **80.8%** to **86.1%** (`n=496` blind gold).
-3. **Scaling past 1.7B yields diminishing returns on structured classification.** Across `0.6B–4B` students trained on `96,816` teacher labels, `Qwen3-0.6B` achieves `81.1%` blind three-field / `83.7%` binary relevance (`30–32` articles/s) and `Qwen3.5-0.8B` reaches `79.5%` / `85.5%`. `Qwen3-1.7B` (`85.4%` blind three-field, `86.1%` relevance, `17.2–21` articles/s on Apple M5 Pro MLX) sits at the Pareto knee, outperforming `Gemma-4-E2B` (`83.0%`), `Qwen3-4B` (`84.8%` blind, ~2× slower), and a `1.7B + Gemma-4-E2B` average ensemble (`84.8%`).
+3. **Scaling past 1.7B yields diminishing returns on structured classification.** Across `0.6B–4B` students trained on `96,816` teacher labels, `Qwen3-0.6B` achieves `81.1%` blind three-field / `83.7%` binary relevance (`30–32` articles/s) and `Qwen3.5-0.8B` reaches `79.5%` / `85.5%`. `Qwen3-1.7B` (`85.4%` blind three-field, `86.1%` relevance, `17.2–21` articles/s on Apple M5 Pro MLX) sits at the Pareto knee: it matches `Qwen3-4B` (`84.8%` blind, ~2× slower) and a `1.7B + Gemma-4-E2B` average ensemble (`84.8%`), with `Gemma-4-E2B` at `83.0%`. Only `240` articles were judged, so gaps of a few points between students are not conclusive (see 4.2).
 4. **Multi-task compression still collapses on rare tail classes.** Extending `Qwen3-1.7B` to jointly predict 14 themes and up to 5 cross-entity impacts (`v3`) yields `0` parse failures and `0` length errors (`n=2,002`), but rare themes fail without intervention; targeted oversampling (`v3b`) lifts overall theme F1 from **70.3%** to **76.6%** (`ai_capex` `38% → 64%`), yet themes with `n ≤ 12` remain fragile (`0–29%` on `ai_policy`, `export_controls`, and `memory_cycle`).
-5. **Evaluation rubrics must be calibrated before comparing systems.** Tightening an SLM-as-a-judge rubric raised `Cohen's κ` against `150` stratified reference pairs from **0.414** to **0.670** (linear-weighted **0.758**). Re-scoring `2,487` retrieval pairs under a second model (`Qwen3.8-27B`, strict `g=2 κ=0.853`) left all system rankings unchanged.
+5. **Evaluation rubrics must be calibrated before comparing systems.** Tightening an SLM-as-a-judge rubric raised `Cohen's κ` against `150` stratified reference pairs from **0.414** to **0.670** (linear-weighted **0.758**). Re-scoring `2,487` retrieval pairs under a second model (`Qwen3.8-27B`, strict `g=2 κ=0.853`) left the conclusions unchanged: dense and hybrid retrieval tie, and both beat sparse.
 
 ---
 
@@ -51,9 +51,9 @@ Stage 3 — Multi-task v3 (5 fields):  product|+0.4|medium|ai_capex,supply_chain
 
 Stage 1 gates which articles proceed to Stages 2–3, and the resulting structured fields populate the local metadata index used by the retrieval pipeline evaluated in Study 4.
 
-**Training recipe and hardware.** LoRA adapters (`r=16`, `α=32`, dropout `0.0`, all linear layers: `q/k/v/o/gate/up/down_proj`) were trained in BF16 on **Google Colab (G4 runtime: NVIDIA RTX PRO 6000, 96 GB)** using PyTorch + PEFT (`AdamW`, weight decay `0.01`, linear warmup 300 steps to `1.5e-4`, cosine decay to `1e-5`, batch size `8`, max length `512` tokens). Compared with local training, the Colab G4 run reached **`11.2` vs `1.6` steps/s (~7× speedup, ~21 min on 50K rows)**. Chain-of-thought reasoning is suppressed at both training and inference time via an empty `<think>\n\n</think>` prefix. The first target token (event class) receives `3×` cross-entropy weight. Trained adapters are converted back to MLX layout (`A.T`, `B.T`) and deployed/benchmarked locally on a **MacBook Pro (Apple M5 Pro, 15-core CPU, 48 GB unified memory)** via MLX BF16 (no re-quantisation) and LM Studio 4-bit.
+**Training recipe and hardware.** LoRA adapters (`r=16`, `α=32`, dropout `0.0`, all linear layers: `q/k/v/o/gate/up/down_proj`) were trained in BF16 on **Google Colab (G4 runtime: NVIDIA RTX PRO 6000, 96 GB)** using PyTorch + PEFT (`AdamW`, weight decay `0.01`, linear warmup 300 steps to `1.5e-4`, cosine decay to `1e-5`, batch size `8`, max length `512` tokens). Compared with local training, the Colab G4 run reached **`11.2` vs `1.6` steps/s (~7× speedup, ~21 min for one pass over 115,000 rows)**. Chain-of-thought reasoning is suppressed at both training and inference time via an empty `<think>\n\n</think>` prefix. The first target token (event class) receives `3×` cross-entropy weight. Trained adapters are converted back to MLX layout (`A.T`, `B.T`) and deployed/benchmarked locally on a **MacBook Pro (Apple M5 Pro, 15-core CPU, 48 GB unified memory)** via MLX BF16 (no re-quantisation) and LM Studio 4-bit.
 
-**Leakage control.** All evaluation sets (`realmix n=1,000`, `check n=1,002`, relevance gold `n=496`, and blind audit `n=240`) are excluded from training sets by exact URL and `(entity, title)` matching.
+**Leakage control.** The relevance gold set (`n=496`) is excluded from training by article ID and exact `(entity, title)`. The label test sets (`realmix n=1,000` and `check n=1,002`, which contain the `n=240` blind audit) are excluded by exact URL only, so some syndicated copies remain: in the `96,816`-row training set, `46` of the `2,002` test articles share an entity and title with a training row, and `98` count as near-duplicates once titles and opening text are normalised. Leaving those `98` out does not change the selected student's agreement with its teacher (`69.2%` either way).
 
 ---
 
@@ -71,7 +71,7 @@ Local distillation pipelines frequently rely on 4-bit quantised models served vi
 | **Gemma-4-E4B** Mac 4-bit vs GPU BF16 | `realmix` (1,000) | **74.2** | 93.2 | 83.9 | 90.8 | 94.3 | 0.922 |
 | **Gemma-4-E4B** Mac 4-bit vs GPU BF16 (runs 1 & 2) | `check` (1,002) | **70.2** | 92.6–92.8 | 80.1–80.5 | 88.3 | 92.0–92.3 | 0.915–0.919 |
 
-**Decomposing the drift (`n=200` controlled slices, `Qwen3.5-9B`).** While LM Studio self-repeat on `check` is `91.5%`, switching away from LM Studio *using the same 4-bit weights* already drops agreement to **83.5–86.0%** (`mlx_lm`, `bs=1`; `86.0%` on `realmix`) and **80.0–80.5%** (batched `mlx_lm`; `80.5%` on `realmix`). Moving from 4-bit to GPU BF16 (`bs=1`) reduces agreement further to **63.0–66.0%** (`check`) and **69.0%** (`realmix`). Thus, **both low-bit quantisation and runtime/batching kernels introduce systematic decision noise**—especially on the continuous sentiment boundary (`80.1–83.9%` bin match).
+**Decomposing the drift (`n=200` controlled slices, `Qwen3.5-9B`).** While LM Studio self-repeat on `check` is `91.5%`, switching away from LM Studio *using the same 4-bit weights* already drops agreement to **83.5–86.0%** (`mlx_lm`, `bs=1`; `86.0%` on `realmix`) and **80.5–83.5%** (batched `mlx_lm`; `83.5%` on `realmix`). Moving from 4-bit to GPU BF16 (`bs=1`) reduces agreement with LM Studio further to **63.0–66.0%** (`check`) and **69.0%** (`realmix`). Comparing the two directly, with no LM Studio and `bs=1` on both sides, 4-bit `mlx_lm` and GPU BF16 agree on **73.5%** (`check`) and **74.0%** (`realmix`). Thus, **both low-bit quantisation and runtime/batching kernels introduce systematic decision noise**—especially on the continuous sentiment boundary (`80.1–83.9%` bin match).
 
 **Contrast: BF16 cross-hardware student reproducibility.** Once distilled into compact BF16 checkpoints, greedy inference across CUDA (PyTorch) and Apple Silicon (MLX) reproduces almost identically:
 
@@ -86,6 +86,8 @@ Local distillation pipelines frequently rely on 4-bit quantised models served vi
 ## 3. Study 2: Blind Multi-Teacher Audit and API Packing Instability
 
 Because 4-bit vs BF16 drift exceeded `25–35` percentage points, "agreement with the local teacher" could no longer serve as a valid optimisation target. Across `2,002` evaluation articles, `1,375` elicited disagreements among eight candidate teachers and `627` were unanimous. A stratified sample of `240` articles (`200` disagreements + `40` unanimous; full-set weight `w_unanimous = 627 / 2,002 ≈ 0.313`) was judged blind—reading only the article before viewing any model prediction.
+
+**Blind scoring rule.** Where the label definitions allow more than one reading, the judge could accept several event types or strengths (`155` of the `240` articles), and a sentiment prediction counts as correct within `±0.2` of the judged value. Blind accuracy is therefore more lenient than the exact three-field agreement reported elsewhere in this note, and the two should not be compared directly.
 
 | Teacher Model | Precision | Disagreement (`n=200`) | Unanimous (`n=40`) | Full-Set Est. (`n=2,002`) |
 |---|---|---:|---:|---:|
@@ -102,8 +104,8 @@ Because 4-bit vs BF16 drift exceeded `25–35` percentage points, "agreement wit
 
 Two observations drove the downstream experimental design:
 
-- **Quantisation degrades task accuracy directly:** Moving `Qwen3.5-9B` from Mac 4-bit to GPU BF16 alone raised blind full-set accuracy by **`+7.3` pp** (`52.7% → 60.0%`), and `Gemini Decision 1` outperformed the strongest local BF16 model (`Gemma-4-31B`) by **`+15.0` pp** on disagreement cases using argmax sentiment (95% CI: `+6.5` to `+23.5` pp).
-- **Prompt packing breaks determinism:** To test cost reduction, 10 articles were packed into a single API call sharing definitions. Across `2,002` articles, packed-10 calls matched single-article calls on only **57.2%** exact all-three labels (`event 83.7%`, `strength 74.9%`, `sent_bin 89.0%`). Multi-article packing was therefore rejected in favour of single-article teacher requests.
+- **Local 4-bit serving costs task accuracy:** Moving `Qwen3.5-9B` from 4-bit in LM Studio to GPU BF16 raised blind full-set accuracy by **`+7.3` pp** (`52.7% → 60.0%`; paired bootstrap 95% CI: `+3.1` to `+11.4`). This step changes the serving runtime as well as the bit-width. In addition, `Gemini Decision 1` outperformed the strongest local BF16 model (`Gemma-4-31B`) by **`+15.0` pp** on disagreement cases using argmax sentiment (95% CI: `+6.5` to `+23.5` pp).
+- **Prompt packing breaks determinism:** To test cost reduction, 10 articles were packed into a single API call sharing definitions. Across `2,002` articles, packed-10 calls matched single-article calls on only **57.2%** exact all-three labels (`event 83.7%`, `strength 74.9%`, `sent_bin 89.0%`; argmax sentiment level). Multi-article packing was therefore rejected in favour of single-article teacher requests.
 
 ---
 
@@ -119,6 +121,8 @@ Two observations drove the downstream experimental design:
 | GD1 hard labels | 54,765 | 2 | 68.0% | 97.4% | 83.5% / 87.5% | **84.8%** |
 | GD1 soft-sampled (2 draws/row)* | 109,530 | 1 | 64.8% | 92.2% | 84.0% / 97.5% | **88.2%*** |
 | **GD1 hard labels (selected)** | **96,816** | **2** | **69.2%** | **98.1%** | **84.5% / 87.5%** | **85.4%** |
+
+*Row counts include repeats:* the `115,000` rows contain `63,312` distinct training examples (most of that set was included twice), and the `96,816` rows contain `90,628`.
 
 *\*Caveat on soft-sampled labels:* The `88.2%` full-set point estimate is heavily influenced by the small `n=40` unanimous sample (`39/40 = 97.5%`, vs `35/40 = 87.5%` for hard labels; disagreement accuracy differs by only `0.5` pp). On the full `2,002`-article test set, sampling from teacher probability distributions *reduced* deterministic agreement (`64.8%` vs `68.0%`; sentiment `±0.2` dropped from `97.4%` to `92.2%`). Hard expected-score targets were retained for production determinism.
 
@@ -136,7 +140,7 @@ Two observations drove the downstream experimental design:
 | `Qwen3-4B` | 84.8% | 72.7% | — | — | ~2× slower than 1.7B |
 | `1.7B + E2B` average ensemble | 84.8% | 70.3% | — | — | — |
 
-`Qwen3-1.7B` sits clearly on the Pareto knee: scaling to `4B` improves deterministic teacher agreement by `+3.5` pp (`69.2% → 72.7%`) but does not improve blind accuracy (`84.8%` vs `85.4%`) at roughly twice the inference cost.
+`Qwen3-1.7B` sits on the Pareto knee: scaling to `4B` improves deterministic teacher agreement by `+3.5` pp (`69.2% → 72.7%`; 95% CI: `+1.8` to `+5.2`) but does not measurably change blind accuracy (`84.8%` vs `85.4%`; 95% CI for the difference: `-2.3` to `+3.7` pp in favour of `1.7B`) at roughly twice the inference cost. The `+4.3` pp blind lead of `1.7B` over `0.6B` is borderline at this sample size (95% CI: about `0` to `+9` pp), while its teacher-agreement lead is clearer (`+2.6` pp on `n=2,002`; 95% CI: `+0.8` to `+4.5`). All intervals are paired bootstraps.
 
 ![Figure 2: Teacher quality vs data scale and student capacity frontier](figures/fig2_distillation_scaling_pareto.png)
 
@@ -169,7 +173,7 @@ Downstream retrieval experiments (`60` queries, `2,487` query–document pairs, 
 | **`Gemma` v2 rubric (production)** | **79.3%** | **0.670** *(pilot 0.74)* | **0.758** | 0.761 |
 | `Qwen3.8-27B` v3 rubric (robustness) | 73.3% | 0.575 | 0.698 | **0.853** |
 
-Explicitly specifying the boundary between grade `1` (topically related) and grade `2` (directly answers the query) lifted `Cohen's κ` by `+0.256`. Using 5,000-resample paired bootstrap on `2,487` pairs, `dense` (`nDCG@10 = 0.803`) and `hybrid_k60` (`0.797`) both beat `sparse` (`0.683`), while the dense-vs-hybrid tie remained invariant across both judges (`Δ = -0.005`, 95% CI `[-0.043, +0.033]` under v2; `Δ = +0.026`, `[-0.014, +0.067]` under v3).
+Explicitly specifying the boundary between grade `1` (topically related) and grade `2` (directly answers the query) lifted `Cohen's κ` by `+0.256`. Using 5,000-resample paired bootstrap on `2,487` pairs, `dense` (`nDCG@10 = 0.783`) and `hybrid_k60` (`0.777`) both beat `sparse` (`0.669`) under the v2 judge. The tie between them holds under both judges (hybrid minus dense: `Δ = -0.005`, 95% CI `[-0.043, +0.033]` under v2; `Δ = +0.026`, `[-0.014, +0.067]` under v3), although the nominal order flips: under v3, `hybrid_k60` scores `0.781`, `dense` `0.755` and `sparse` `0.662`.
 
 ![Figure 3: Multi-task long-tail theme F1 and SLM-as-a-judge rubric calibration](figures/fig3_multitask_and_judge_calibration.png)
 
@@ -188,7 +192,7 @@ These empirical gaps motivate three open research questions for further computer
 
 - **RQ1 (Stage-by-stage compression drift):** When a small language model is distilled, structurally pruned (width and depth) with recovery distillation, and quantised (`8-bit`/`4-bit`) across serving engines, how much output agreement, token-level attribution stability, rare-class recall, and confidence calibration survive at each stage?
 - **RQ2 (Attribution-guided distillation, pruning, and quantisation):** Can a token-level extension of explanation-alignment divergence (such as `KL-XAI`) guide distillation losses, task-aware structured pruning (heads, layers, and width–depth choices while protecting rare classes), and mixed-precision `8-bit`/`4-bit` layer selection without requiring long reasoning traces at inference time?
-- **RQ3 (Compression limits and reliability boundaries):** Because standard XAI and accuracy metrics can disagree across architectures, how far can model size and bit-width be reduced before reliability breaks down—evaluated jointly with confidence intervals and selective abstention (`risk–coverage` curves)—and how can one choose the smallest configuration that meets a task's reliability target?
+- **RQ3 (Compression limits and reliability boundaries):** How far can model size and bit-width be reduced before reliability breaks down—evaluated jointly with confidence intervals and selective abstention (`risk–coverage` curves)—and how can one choose the smallest configuration that meets a task's reliability target?
 
 ---
 
