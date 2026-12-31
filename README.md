@@ -19,7 +19,7 @@ Running a frontier cloud API on all 1.78M historical records and daily streams i
 
 ## Summary of Findings
 
-1. **4-bit quantisation and runtime differences cause severe output drift relative to BF16.** On identical inputs (`n=1,000`–`1,002`), local 4-bit `Qwen3.5-9B` served via LM Studio agrees with its own GPU BF16 weights on only **64.7–71.1%** of exact three-field labels (vs **93.0%** self-repeat); `Gemma-4-E4B` drops to **70.2–74.2%** (vs **98.2%** self-repeat). With LM Studio removed and both sides run one article at a time (`n=200` per split), 4-bit MLX and BF16 GPU outputs still agree on only **73.5–74.0%**. By contrast, merged BF16 LoRA students reproduce almost identically across CUDA (PyTorch) and Apple Silicon (MLX): **98.1–99.6%** exact agreement for single-task students and **96.6–97.7%** for the longer multi-task outputs.
+1. **4-bit quantisation and runtime differences cause severe output drift relative to BF16.** On identical inputs (`n=1,000`–`1,002`), local 4-bit `Qwen3.5-9B` served via LM Studio agrees with its own GPU BF16 weights on only **64.7–71.1%** of exact three-field labels (vs **93.0%** self-repeat); `Gemma-4-E4B` drops to **70.2–74.2%** (vs **98.2%** self-repeat). With LM Studio removed and both sides run one article at a time (`n=200` per split), 4-bit MLX and BF16 GPU outputs still agree on only **73.5–74.0%**. By contrast, merged BF16 LoRA students reproduce almost identically across CUDA (PyTorch) and Apple Silicon (MLX): **98.1–99.6%** exact agreement for single-task students and **96.6–97.7%** for the longer multi-task outputs. In a separate 30-input pilot, most predictions survived simulated 4-bit rounding while the token attributions behind them changed substantially (see 2.1).
 2. **Teacher noise, not student capacity, was the primary bottleneck.** Replacing noisy local 4-bit teachers (`52.7%`–`56.5%` blind full-set estimate) with a calibrated closed-set teacher (`Gemini Decision 1`, `83.6%`) raised a distilled `Qwen3-1.7B` student from **54.8%** to **85.4%** blind accuracy (`+30.6` pp) and raised binary relevance accuracy from **80.8%** to **86.1%** (`n=496` blind gold).
 3. **Scaling past 1.7B yields diminishing returns on structured classification.** Across `0.6B–4B` students trained on `96,816` teacher labels, `Qwen3-0.6B` achieves `81.1%` blind three-field / `83.7%` binary relevance (`30–32` articles/s) and `Qwen3.5-0.8B` reaches `79.5%` / `85.5%`. `Qwen3-1.7B` (`85.4%` blind three-field, `86.1%` relevance, `17.2–21` articles/s on Apple M5 Pro MLX) sits at the Pareto knee: it matches `Qwen3-4B` (`84.8%` blind, ~2× slower) and a `1.7B + Gemma-4-E2B` average ensemble (`84.8%`), with `Gemma-4-E2B` at `83.0%`. Only `240` articles were judged, so gaps of a few points between students are not conclusive (see 4.2).
 4. **Multi-task compression still collapses on rare tail classes.** Extending `Qwen3-1.7B` to jointly predict 14 themes and up to 5 cross-entity impacts (`v3`) yields `0` parse failures and `0` length errors (`n=2,002`), but rare themes fail without intervention; targeted oversampling (`v3b`) lifts overall theme F1 from **70.3%** to **76.6%** (`ai_capex` `38% → 64%`), yet themes with `n ≤ 12` remain fragile (`0–29%` on `ai_policy`, `export_controls`, and `memory_cycle`).
@@ -80,6 +80,27 @@ Local distillation pipelines frequently rely on 4-bit quantised models served vi
 - **G9 multi-task `v3` (`64`-token output):** `97.6–97.7%` (`v3`) and `96.6–97.4%` (`v3b`).
 
 ![Figure 1: Quantisation and runtime parity drift alongside the blind multi-teacher audit](figures/fig1_quantization_runtime_parity.png)
+
+### 2.1 Token-attribution pilot under simulated quantisation (`n=30`)
+
+Output agreement does not show whether a quantised model still relies on the same input tokens. As a first check, I ran Captum `LayerIntegratedGradients` on the merged `Qwen3-1.7B` label student (the `96.8K` model in Study 3), first in full precision (FP32) and then with its attention and MLP weights rounded to 8-bit or 4-bit.
+
+**Setup.** The 30 articles come from `check` and are spread across the seven event classes, with the user input capped at `200` tokens. Attributions explain the first output token (the start of the event class) chosen by the FP32 model, using a pad-token baseline and `16` integration steps. Before the run, the FP32 model reproduced the CUDA BF16 outputs exactly on `5/5` test articles.
+
+| Rounded weights vs FP32 | Same first token | Cosine (mean / median) | Spearman `ρ` (mean / median) | Top-10 token overlap (mean Jaccard) | KL divergence (mean / median) |
+|---|---:|---:|---:|---:|---:|
+| 8-bit, all 30 inputs | **30/30** | **0.855** / 0.956 | 0.866 / 0.883 | 0.696 | 0.246 / 0.127 |
+| 4-bit, all 30 inputs | **28/30** | 0.134 / 0.155 | 0.429 / 0.442 | 0.315 | 0.850 / 0.737 |
+| 4-bit, the 28 inputs with the same first token | 28/28 | **0.137** / 0.155 | 0.444 / 0.444 | 0.330 | 0.842 / 0.696 |
+
+Cosine uses signed attributions; Spearman, top-10 overlap and KL (FP32 relative to rounded) use absolute values, normalised to sum to one for KL.
+
+At 8-bit, both the predictions and the attributions largely held. At 4-bit, 28 of 30 predictions held, yet on average their attributions only weakly resembled the FP32 ones. This is a motivating observation rather than a finding, for four reasons:
+
+- **Large spread:** the 4-bit cosine varies widely between inputs (standard deviation `0.57` on the 28 unchanged predictions).
+- **Possible gradient instability:** rounding can destabilise the gradients themselves. I ran no convergence check on the integration and no perturbation-based faithfulness test, so the pilot cannot tell unstable gradients from a real change in what the model relies on.
+- **Different rounding schemes:** 8-bit used symmetric rounding and 4-bit used affine rounding (both in groups of 64 weights), so bit-width is not the only difference.
+- **Simulated quantisation:** the rounded weights ran in FP32 PyTorch, which isolates weight rounding from serving kernels but does not reproduce a real MLX or LM Studio 4-bit runtime.
 
 ---
 
@@ -183,16 +204,16 @@ Explicitly specifying the boundary between grade `1` (topically related) and gra
 
 To keep claims strictly grounded in measured evidence, the following limitations are explicit:
 
-1. **Output parity only—no systematic attribution study yet.** Study 1 quantifies *output-level* agreement under 4-bit quantisation and runtime changes. Aside from a preliminary 30-input Captum token-attribution pilot, I have **not yet systematically measured** how token-level attributions drift across distillation, pruning, and quantisation.
+1. **Output parity plus one small attribution pilot.** Study 1 mainly quantifies *output-level* agreement under 4-bit quantisation and runtime changes. The attribution pilot in 2.1 covers one student, 30 inputs and simulated weight rounding, with no convergence or faithfulness check. I have **not yet systematically measured** how token-level attributions drift across pruning, distillation, and quantisation.
 2. **Single reference annotator.** Both the `n=240` blind teacher audit and the `n=150` retrieval rubric reference were produced by a single LLM annotator rather than multi-rater human consensus. Inter-human agreement and human-vs-judge `κ` remain open checks.
 3. **Opaque reasoning.** Suppressing `<think>` tokens yields fast, schema-valid predictions (`0` parse errors), but turns the student SLM into a black-box classifier whose decision basis cannot be audited post hoc.
 4. **Small unanimous stratum.** The `n=40` unanimous blind pool introduces sampling noise into weighted full-set estimates (most visibly affecting the `g4_soft` estimate of `88.2%`).
 
 These empirical gaps motivate three open research questions for further computer science investigation:
 
-- **RQ1 (Where compressed small models lose performance):** When a small language model (`0.5B–4B`) is distilled, structurally pruned (width and depth) with recovery distillation, and quantised (`8-bit`/`4-bit`) within a shared-tokeniser model family, which stage damages accuracy, rare-class recall, confidence calibration, output agreement, and token-level attribution stability (separated from runtime and training effects via repeat runs, BF16, and training-only controls), and does attribution drift after one stage predict which answers change at the next beyond the model's confidence margin at that stage?
-- **RQ2 (Attribution-guided distillation and pruning for performance):** Can a token-level extension of explanation-alignment divergence (such as `KL-XAI`) guide both the distillation loss and structured head/layer pruning to raise compressed student accuracy—including on rare classes—at equal size and training cost relative to strong output-only distillation, attribution-distillation baselines, and teacher-free fine-tuning, with shuffled attribution maps testing whether gains come from the explanations and separate perturbation tests checking faithfulness?
-- **RQ3 (Smallest reliable model size and bit-width):** Defining a reliable model as one that stays accurate on rare classes, knows when it is unsure, and explains itself faithfully, which property fails first as model size and bit-width shrink, and how accurately can a held-out selection rule and selective abstention (`risk–coverage` curves) choose the smallest configuration that meets a reliability target?
+- **RQ1 (Where a small language model loses performance during compression):** When a `4B` open-weight model is pruned in width and depth to `0.6B–1.7B`, recovered by distillation from the unpruned `4B` model, and then quantised to `8-bit` and `4-bit`, which stage damages accuracy, rare-class recall, confidence calibration, output agreement, and the stability, faithfulness and compactness of token-level attributions? Repeated runs, a same-engine BF16 control and a training-only control would separate compression effects from runtime and training variance. How does the pruned-and-recovered model compare with a size-matched student distilled directly from the same `4B` teacher, and does attribution drift after one stage predict answer flips at the next better than the model's confidence margin alone?
+- **RQ2 (Using attributions to improve distillation and pruning):** Can `KL-XAI`, the divergence between teacher and student explanation maps introduced in KD-EX (Mushtaq, Madden & Ullah, ICIP 2026), be adapted to token-level attributions and used to guide both distillation and structured pruning (attention heads, groups of MLP channels, and layers), so that students recover more accuracy, especially on rare classes, at equal size and wall-clock training budget? The comparison would cover strong output-only distillation, attribution- and circuit-alignment distillation, teacher-free fine-tuning, and existing structured and relevance-based pruning. Shuffled attribution maps would test whether gains come from the explanations, and independent perturbation tests would check faithfulness.
+- **RQ3 (The efficiency–reliability Pareto frontier):** Defining a reliable model as one that keeps rare-class accuracy, stays calibrated when uncertain, and gives faithful explanations, how do latency and memory trade off against reliability across model size, width pruning, depth pruning, and bit-width? Which reliability property breaks first, and how often does a rule that picks the cheapest configuration meeting all three targets choose wrongly on held-out data, reported alongside `risk–coverage` curves for selective abstention?
 
 ---
 

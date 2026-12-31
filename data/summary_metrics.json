@@ -184,6 +184,22 @@
       {"model": "Qwen3-1.7B G9 v3b (64-tok)", "dataset": "realmix", "n": 1000, "exact_text_pct": 97.40}
     ]
   },
+  "study1_attribution_pilot_n30": {
+    "model": "Qwen3-1.7B G5 label (96.8K), merged FP32",
+    "method": "Captum LayerIntegratedGradients on token embeddings, pad-token baseline, target = FP32 first output token",
+    "dataset": "check",
+    "n": 30,
+    "n_event_classes": 7,
+    "max_user_tokens": 200,
+    "integration_steps": 16,
+    "cuda_bf16_exact_match_sanity": "5/5",
+    "quantisation": "simulated weight rounding in FP32 PyTorch; not a real 4-bit serving kernel",
+    "results": [
+      {"comparison": "8-bit symmetric (g=64) vs FP32, all inputs", "n": 30, "same_first_token": 30, "cosine_signed": {"mean": 0.8554, "median": 0.9556, "std": 0.2365}, "spearman_abs": {"mean": 0.8661, "median": 0.8831, "std": 0.0835}, "top10_jaccard_abs": {"mean": 0.6964, "median": 0.7424, "std": 0.1828}, "kl_abs_fp32_to_rounded": {"mean": 0.2464, "median": 0.1267, "std": 0.3543}},
+      {"comparison": "4-bit affine (g=64) vs FP32, all inputs", "n": 30, "same_first_token": 28, "cosine_signed": {"mean": 0.1341, "median": 0.1547, "std": 0.5588}, "spearman_abs": {"mean": 0.4294, "median": 0.4422, "std": 0.1227}, "top10_jaccard_abs": {"mean": 0.3154, "median": 0.2917, "std": 0.1521}, "kl_abs_fp32_to_rounded": {"mean": 0.8501, "median": 0.7371, "std": 0.3984}},
+      {"comparison": "4-bit affine (g=64) vs FP32, same first token only", "n": 28, "same_first_token": 28, "cosine_signed": {"mean": 0.1366, "median": 0.1547, "std": 0.57}, "spearman_abs": {"mean": 0.4439, "median": 0.4442, "std": 0.1138}, "top10_jaccard_abs": {"mean": 0.33, "median": 0.3333, "std": 0.1469}, "kl_abs_fp32_to_rounded": {"mean": 0.8418, "median": 0.6961, "std": 0.407}}
+    ]
+  },
   "study2_blind_teacher_audit": {
     "teachers": [
       {"model": "Mac Qwen3.5-9B (4-bit)", "disagreement_pct": 38.0, "unanimous_pct": 85.0, "full_set_est_pct": 52.7, "precision": "4-bit"},
