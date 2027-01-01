@@ -25,7 +25,7 @@ CSS = """
   size: A4;
   margin: 15mm 15mm 17mm 15mm;
   @bottom-left {
-    content: "Empirical Technical Note — SLM Quantisation & Distillation";
+    content: "Technical Note — SLM Quantisation & Distillation";
     font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
     font-size: 7.5pt;
     color: #64748B;
@@ -265,17 +265,11 @@ def build_pdf() -> None:
         output_format="html5",
     )
     body_html = _inline_images(body_html)
-    # Keep Section 6 heading together with its numbered limitations on the final page
-    body_html = body_html.replace(
-        "<h2>6. Methodological Limitations and Open Computer Science Questions</h2>",
-        '<h2 style="break-before: page; page-break-before: always; margin-top: 0;">6. Methodological Limitations and Open Computer Science Questions</h2>',
-    )
-
     full_html = f"""<!DOCTYPE html>
 <html lang="en-GB">
 <head>
   <meta charset="utf-8">
-  <title>Empirical Technical Note — SLM Quantisation &amp; Distillation</title>
+  <title>Technical Note — SLM Quantisation &amp; Distillation</title>
   <style>{CSS}</style>
 </head>
 <body>

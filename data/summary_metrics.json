@@ -2,7 +2,7 @@
   "metadata": {
     "title": "Quantisation Drift, Knowledge Distillation Scaling, and Evaluation Reliability in Small Language Models",
     "note_type": "Empirical Technical Note",
-    "date": "2026-12-21",
+    "date": "2027-01-01",
     "domain_framing": "Large-scale structured corporate news-text classification and retrieval benchmark (2018-2026)",
     "training_hardware": "Google Colab (G4 runtime): NVIDIA RTX PRO 6000 (96 GB, BF16, PyTorch + PEFT LoRA; 11.2 vs 1.6 steps/s local, ~7x speedup)",
     "inference_hardware": "MacBook Pro (Apple M5 Pro, 15-core CPU, 48 GB unified memory; MLX BF16 / LM Studio 4-bit)",
@@ -15,173 +15,53 @@
       "n_judged_unanimous": 40,
       "scoring_rule": "event type and strength correct if in the judge's accepted set; sentiment correct within 0.2",
       "n_articles_with_multiple_accepted_answers": 155
-    }
+    },
+    "splits": {
+      "realmix": "corpus-mix split: 1,000 articles keeping the company/year mix of the full corpus",
+      "check": "year-balanced split: 1,002 articles, 167 per year for 2021-2026",
+      "daily": "2,093 articles from a daily-aggregation test",
+      "gold": "496 relevance pairs labelled by one LLM judge (Claude)"
+    },
+    "decoding": "LM Studio runs: temperature 0.05. Direct mlx_lm and GPU (transformers) runs: greedy.",
+    "blind_audit_judge": "One LLM judge (Claude), reading only the article, before seeing any model output"
   },
   "study1_quantization_runtime_parity": {
     "qwen3_5_9b": [
-      {
-        "comparison": "Mac 4-bit (LM Studio) self-repeat",
-        "dataset": "check",
-        "n": 1002,
-        "all3_pct": 93.0,
-        "event_pct": 98.1,
-        "sent_bin_pct": 96.4,
-        "strength_pct": 96.9,
-        "within_0_2_pct": 98.4,
-        "pearson_r": 0.978
-      },
-      {
-        "comparison": "Mac 4-bit (LM Studio) vs GPU BF16",
-        "dataset": "realmix",
-        "n": 1000,
-        "all3_pct": 71.1,
-        "event_pct": 87.8,
-        "sent_bin_pct": 83.7,
-        "strength_pct": 89.3,
-        "within_0_2_pct": 90.9,
-        "pearson_r": 0.817
-      },
-      {
-        "comparison": "Mac 4-bit (LM Studio) vs GPU BF16 (run 1)",
-        "dataset": "check",
-        "n": 1002,
-        "all3_pct": 64.7,
-        "event_pct": 85.1,
-        "sent_bin_pct": 80.5,
-        "strength_pct": 86.4,
-        "within_0_2_pct": 87.4,
-        "pearson_r": 0.828
-      },
-      {
-        "comparison": "Mac 4-bit (LM Studio) vs GPU BF16 (run 2)",
-        "dataset": "check",
-        "n": 1002,
-        "all3_pct": 65.3,
-        "event_pct": 85.3,
-        "sent_bin_pct": 80.3,
-        "strength_pct": 87.3,
-        "within_0_2_pct": 87.3,
-        "pearson_r": 0.826
-      }
+      {"comparison": "Mac 4-bit (LM Studio) self-repeat", "dataset": "check", "n": 1002, "all3_pct": 93.0, "event_pct": 98.1, "sent_bin_pct": 96.4, "strength_pct": 96.9, "within_0_2_pct": 98.4, "pearson_r": 0.978},
+      {"comparison": "Mac 4-bit (LM Studio) vs GPU BF16", "dataset": "realmix", "n": 1000, "all3_pct": 71.1, "event_pct": 87.8, "sent_bin_pct": 83.7, "strength_pct": 89.3, "within_0_2_pct": 90.9, "pearson_r": 0.817},
+      {"comparison": "Mac 4-bit (LM Studio) vs GPU BF16 (run 1)", "dataset": "check", "n": 1002, "all3_pct": 64.7, "event_pct": 85.1, "sent_bin_pct": 80.5, "strength_pct": 86.4, "within_0_2_pct": 87.4, "pearson_r": 0.828},
+      {"comparison": "Mac 4-bit (LM Studio) vs GPU BF16 (run 2)", "dataset": "check", "n": 1002, "all3_pct": 65.3, "event_pct": 85.3, "sent_bin_pct": 80.3, "strength_pct": 87.3, "within_0_2_pct": 87.3, "pearson_r": 0.826}
     ],
     "qwen3_5_9b_controlled_n200": [
-      {
-        "comparison": "Mac 4-bit (LM Studio) self-repeat",
-        "dataset": "check",
-        "n": 200,
-        "all3_pct": 91.5
-      },
-      {
-        "comparison": "Direct mlx_lm 4-bit (bs=1) vs LM Studio",
-        "dataset": "realmix",
-        "n": 200,
-        "all3_pct": 86.0
-      },
-      {
-        "comparison": "Direct mlx_lm 4-bit (bs=1) vs LM Studio (run 1 / run 2)",
-        "dataset": "check",
-        "n": 200,
-        "all3_run1_pct": 83.5,
-        "all3_run2_pct": 86.0
-      },
-      {
-        "comparison": "Direct mlx_lm 4-bit (batched) vs LM Studio",
-        "dataset": "realmix",
-        "n": 200,
-        "all3_pct": 83.5
-      },
-      {
-        "comparison": "Direct mlx_lm 4-bit (batched) vs LM Studio (run 1 / run 2)",
-        "dataset": "check",
-        "n": 200,
-        "all3_run1_pct": 80.5,
-        "all3_run2_pct": 82.5
-      },
-      {
-        "comparison": "GPU BF16 (bs=1) vs LM Studio",
-        "dataset": "realmix",
-        "n": 200,
-        "all3_pct": 69.0
-      },
-      {
-        "comparison": "GPU BF16 (bs=1) vs LM Studio (run 1 / run 2)",
-        "dataset": "check",
-        "n": 200,
-        "all3_run1_pct": 63.0,
-        "all3_run2_pct": 66.0
-      },
-      {
-        "comparison": "Direct mlx_lm 4-bit (bs=1) vs GPU BF16 (bs=1)",
-        "dataset": "realmix",
-        "n": 200,
-        "all3_pct": 74.0
-      },
-      {
-        "comparison": "Direct mlx_lm 4-bit (bs=1) vs GPU BF16 (bs=1)",
-        "dataset": "check",
-        "n": 200,
-        "all3_pct": 73.5
-      }
+      {"comparison": "Mac 4-bit (LM Studio) self-repeat", "dataset": "check", "n": 200, "all3_pct": 91.5},
+      {"comparison": "Direct mlx_lm 4-bit (bs=1) vs LM Studio", "dataset": "realmix", "n": 200, "all3_pct": 86.0},
+      {"comparison": "Direct mlx_lm 4-bit (bs=1) vs LM Studio (run 1 / run 2)", "dataset": "check", "n": 200, "all3_run1_pct": 83.5, "all3_run2_pct": 86.0},
+      {"comparison": "Direct mlx_lm 4-bit (batched) vs LM Studio", "dataset": "realmix", "n": 200, "all3_pct": 83.5},
+      {"comparison": "Direct mlx_lm 4-bit (batched) vs LM Studio (run 1 / run 2)", "dataset": "check", "n": 200, "all3_run1_pct": 80.5, "all3_run2_pct": 82.5},
+      {"comparison": "GPU BF16 (bs=1) vs LM Studio", "dataset": "realmix", "n": 200, "all3_pct": 69.0},
+      {"comparison": "GPU BF16 (bs=1) vs LM Studio (run 1 / run 2)", "dataset": "check", "n": 200, "all3_run1_pct": 63.0, "all3_run2_pct": 66.0},
+      {"comparison": "Direct mlx_lm 4-bit (bs=1) vs GPU BF16 (bs=1)", "dataset": "realmix", "n": 200, "all3_pct": 74.0},
+      {"comparison": "Direct mlx_lm 4-bit (bs=1) vs GPU BF16 (bs=1)", "dataset": "check", "n": 200, "all3_pct": 73.5}
     ],
     "gemma_4_e4b": [
-      {
-        "comparison": "Mac 4-bit (LM Studio) self-repeat",
-        "dataset": "check",
-        "n": 1002,
-        "all3_pct": 98.2,
-        "event_pct": 99.8,
-        "sent_bin_pct": 98.7,
-        "strength_pct": 99.5,
-        "within_0_2_pct": 99.7,
-        "pearson_r": 0.993
-      },
-      {
-        "comparison": "Mac 4-bit (LM Studio) vs GPU BF16",
-        "dataset": "realmix",
-        "n": 1000,
-        "all3_pct": 74.2,
-        "event_pct": 93.2,
-        "sent_bin_pct": 83.9,
-        "strength_pct": 90.8,
-        "within_0_2_pct": 94.3,
-        "pearson_r": 0.922
-      },
-      {
-        "comparison": "Mac 4-bit (LM Studio) vs GPU BF16 (run 1)",
-        "dataset": "check",
-        "n": 1002,
-        "all3_pct": 70.2,
-        "event_pct": 92.8,
-        "sent_bin_pct": 80.1,
-        "strength_pct": 88.3,
-        "within_0_2_pct": 92.0,
-        "pearson_r": 0.915
-      },
-      {
-        "comparison": "Mac 4-bit (LM Studio) vs GPU BF16 (run 2)",
-        "dataset": "check",
-        "n": 1002,
-        "all3_pct": 70.2,
-        "event_pct": 92.6,
-        "sent_bin_pct": 80.5,
-        "strength_pct": 88.3,
-        "within_0_2_pct": 92.3,
-        "pearson_r": 0.919
-      }
+      {"comparison": "Mac 4-bit (LM Studio) self-repeat", "dataset": "check", "n": 1002, "all3_pct": 98.2, "event_pct": 99.8, "sent_bin_pct": 98.7, "strength_pct": 99.5, "within_0_2_pct": 99.7, "pearson_r": 0.993},
+      {"comparison": "Mac 4-bit (LM Studio) vs GPU BF16", "dataset": "realmix", "n": 1000, "all3_pct": 74.2, "event_pct": 93.2, "sent_bin_pct": 83.9, "strength_pct": 90.8, "within_0_2_pct": 94.3, "pearson_r": 0.922},
+      {"comparison": "Mac 4-bit (LM Studio) vs GPU BF16 (run 1)", "dataset": "check", "n": 1002, "all3_pct": 70.2, "event_pct": 92.8, "sent_bin_pct": 80.1, "strength_pct": 88.3, "within_0_2_pct": 92.0, "pearson_r": 0.915},
+      {"comparison": "Mac 4-bit (LM Studio) vs GPU BF16 (run 2)", "dataset": "check", "n": 1002, "all3_pct": 70.2, "event_pct": 92.6, "sent_bin_pct": 80.5, "strength_pct": 88.3, "within_0_2_pct": 92.3, "pearson_r": 0.919}
     ],
     "bf16_cuda_vs_mlx_students": [
       {"model": "Qwen3-1.7B Phase 0 (merged BF16)", "dataset": "realmix", "n": 1000, "all3_pct": 99.3, "exact_text_pct": 98.7},
       {"model": "Qwen3-1.7B Phase 0 (merged BF16)", "dataset": "check", "n": 1002, "all3_pct": 99.0, "exact_text_pct": 98.7},
       {"model": "Qwen3-1.7B Phase 0 (merged BF16)", "dataset": "daily", "n": 2093, "all3_pct": 98.4, "exact_text_pct": 98.1},
-      {"model": "Qwen3-1.7B G5 label (96.8K)", "dataset": "check", "n": 1002, "exact_text_pct": 98.10},
-      {"model": "Qwen3-1.7B G5 label (96.8K)", "dataset": "realmix", "n": 1000, "exact_text_pct": 98.20},
-      {"model": "Qwen3-4B G5 label (96.8K)", "dataset": "check", "n": 1002, "exact_text_pct": 99.00},
-      {"model": "Qwen3-4B G5 label (96.8K)", "dataset": "realmix", "n": 1000, "exact_text_pct": 98.60},
-      {"model": "Qwen3-1.7B G5 relevance (96.8K)", "dataset": "gold", "n": 496, "exact_text_pct": 99.60},
-      {"model": "Qwen3-1.7B G9 v3 (64-tok)", "dataset": "check", "n": 1002, "exact_text_pct": 97.70},
-      {"model": "Qwen3-1.7B G9 v3 (64-tok)", "dataset": "realmix", "n": 1000, "exact_text_pct": 97.60},
+      {"model": "Qwen3-1.7B G5 label (96.8K)", "dataset": "check", "n": 1002, "exact_text_pct": 98.1},
+      {"model": "Qwen3-1.7B G5 label (96.8K)", "dataset": "realmix", "n": 1000, "exact_text_pct": 98.2},
+      {"model": "Qwen3-4B G5 label (96.8K)", "dataset": "check", "n": 1002, "exact_text_pct": 99.0},
+      {"model": "Qwen3-4B G5 label (96.8K)", "dataset": "realmix", "n": 1000, "exact_text_pct": 98.6},
+      {"model": "Qwen3-1.7B G5 relevance (96.8K)", "dataset": "gold", "n": 496, "exact_text_pct": 99.6},
+      {"model": "Qwen3-1.7B G9 v3 (64-tok)", "dataset": "check", "n": 1002, "exact_text_pct": 97.7},
+      {"model": "Qwen3-1.7B G9 v3 (64-tok)", "dataset": "realmix", "n": 1000, "exact_text_pct": 97.6},
       {"model": "Qwen3-1.7B G9 v3b (64-tok)", "dataset": "check", "n": 1002, "exact_text_pct": 96.61},
-      {"model": "Qwen3-1.7B G9 v3b (64-tok)", "dataset": "realmix", "n": 1000, "exact_text_pct": 97.40}
+      {"model": "Qwen3-1.7B G9 v3b (64-tok)", "dataset": "realmix", "n": 1000, "exact_text_pct": 97.4}
     ]
   },
   "study1_attribution_pilot_n30": {
@@ -195,9 +75,33 @@
     "cuda_bf16_exact_match_sanity": "5/5",
     "quantisation": "simulated weight rounding in FP32 PyTorch; not a real 4-bit serving kernel",
     "results": [
-      {"comparison": "8-bit symmetric (g=64) vs FP32, all inputs", "n": 30, "same_first_token": 30, "cosine_signed": {"mean": 0.8554, "median": 0.9556, "std": 0.2365}, "spearman_abs": {"mean": 0.8661, "median": 0.8831, "std": 0.0835}, "top10_jaccard_abs": {"mean": 0.6964, "median": 0.7424, "std": 0.1828}, "kl_abs_fp32_to_rounded": {"mean": 0.2464, "median": 0.1267, "std": 0.3543}},
-      {"comparison": "4-bit affine (g=64) vs FP32, all inputs", "n": 30, "same_first_token": 28, "cosine_signed": {"mean": 0.1341, "median": 0.1547, "std": 0.5588}, "spearman_abs": {"mean": 0.4294, "median": 0.4422, "std": 0.1227}, "top10_jaccard_abs": {"mean": 0.3154, "median": 0.2917, "std": 0.1521}, "kl_abs_fp32_to_rounded": {"mean": 0.8501, "median": 0.7371, "std": 0.3984}},
-      {"comparison": "4-bit affine (g=64) vs FP32, same first token only", "n": 28, "same_first_token": 28, "cosine_signed": {"mean": 0.1366, "median": 0.1547, "std": 0.57}, "spearman_abs": {"mean": 0.4439, "median": 0.4442, "std": 0.1138}, "top10_jaccard_abs": {"mean": 0.33, "median": 0.3333, "std": 0.1469}, "kl_abs_fp32_to_rounded": {"mean": 0.8418, "median": 0.6961, "std": 0.407}}
+      {
+        "comparison": "8-bit symmetric (g=64) vs FP32, all inputs",
+        "n": 30,
+        "same_first_token": 30,
+        "cosine_signed": {"mean": 0.8554, "median": 0.9556, "std": 0.2365},
+        "spearman_abs": {"mean": 0.8661, "median": 0.8831, "std": 0.0835},
+        "top10_jaccard_abs": {"mean": 0.6964, "median": 0.7424, "std": 0.1828},
+        "kl_abs_fp32_to_rounded": {"mean": 0.2464, "median": 0.1267, "std": 0.3543}
+      },
+      {
+        "comparison": "4-bit affine (g=64) vs FP32, all inputs",
+        "n": 30,
+        "same_first_token": 28,
+        "cosine_signed": {"mean": 0.1341, "median": 0.1547, "std": 0.5588},
+        "spearman_abs": {"mean": 0.4294, "median": 0.4422, "std": 0.1227},
+        "top10_jaccard_abs": {"mean": 0.3154, "median": 0.2917, "std": 0.1521},
+        "kl_abs_fp32_to_rounded": {"mean": 0.8501, "median": 0.7371, "std": 0.3984}
+      },
+      {
+        "comparison": "4-bit affine (g=64) vs FP32, same first token only",
+        "n": 28,
+        "same_first_token": 28,
+        "cosine_signed": {"mean": 0.1366, "median": 0.1547, "std": 0.57},
+        "spearman_abs": {"mean": 0.4439, "median": 0.4442, "std": 0.1138},
+        "top10_jaccard_abs": {"mean": 0.33, "median": 0.3333, "std": 0.1469},
+        "kl_abs_fp32_to_rounded": {"mean": 0.8418, "median": 0.6961, "std": 0.407}
+      }
     ]
   },
   "study2_blind_teacher_audit": {
@@ -221,7 +125,12 @@
       "all3_same_pct": 57.2,
       "event_same_pct": 83.7,
       "strength_same_pct": 74.9,
-      "sent_bin_same_pct": 89.0
+      "sent_bin_same_pct": 89.0,
+      "single_rerun_same_all3_pct": 100.0,
+      "single_rerun_n": 500,
+      "packed_reshuffled_neighbours_same_all3_pct": 73.0,
+      "packed_reshuffled_n": 2002,
+      "blind_disagreement_all3_pct_n200": {"single_argmax": 80.0, "packed10_argmax": 86.5, "single_expected_score": 82.5, "packed10_expected_score": 86.0}
     }
   },
   "study3_distillation": {
@@ -258,38 +167,58 @@
     ],
     "multitask_v3_n2002": {
       "v3_cuda": {
-        "train_rows": 96814, "all3_pct": 71.1, "event_v3_pct": 89.6, "strength_pct": 91.9, "sent_within_0_2_pct": 97.6,
-        "leadership_hit": 57, "leadership_total": 68, "theme_p_pct": 80.3, "theme_r_pct": 62.6, "theme_f1_pct": 70.3,
-        "theme_exact_set_pct": 86.7, "impact_exact_pct": 80.3, "impact_pairs": 239, "impact_nonzero_same_sign_pct": 73.9,
-        "unparsed": 0, "wrong_length": 0
+        "train_rows": 96814,
+        "all3_pct": 71.1,
+        "event_v3_pct": 89.6,
+        "strength_pct": 91.9,
+        "sent_within_0_2_pct": 97.6,
+        "leadership_hit": 57,
+        "leadership_total": 68,
+        "theme_p_pct": 80.3,
+        "theme_r_pct": 62.6,
+        "theme_f1_pct": 70.3,
+        "theme_exact_set_pct": 86.7,
+        "impact_exact_pct": 80.3,
+        "impact_pairs": 239,
+        "impact_nonzero_same_sign_pct": 73.9,
+        "unparsed": 0,
+        "wrong_length": 0
       },
-      "v3_mlx": {
-        "all3_pct": 71.3, "event_v3_pct": 89.8, "impact_nonzero_same_sign_pct": 75.4
-      },
+      "v3_mlx": {"all3_pct": 71.3, "event_v3_pct": 89.8, "impact_nonzero_same_sign_pct": 75.4},
       "v3b_cuda": {
-        "train_rows": 132640, "all3_pct": 70.5, "event_v3_pct": 89.7, "strength_pct": 92.2, "sent_within_0_2_pct": 97.7,
-        "leadership_hit": 59, "leadership_total": 68, "theme_p_pct": 80.4, "theme_r_pct": 73.1, "theme_f1_pct": 76.6,
-        "theme_exact_set_pct": 88.7, "impact_exact_pct": 79.1, "impact_pairs": 239, "impact_nonzero_same_sign_pct": 78.3,
-        "unparsed": 0, "wrong_length": 0
+        "train_rows": 132640,
+        "all3_pct": 70.5,
+        "event_v3_pct": 89.7,
+        "strength_pct": 92.2,
+        "sent_within_0_2_pct": 97.7,
+        "leadership_hit": 59,
+        "leadership_total": 68,
+        "theme_p_pct": 80.4,
+        "theme_r_pct": 73.1,
+        "theme_f1_pct": 76.6,
+        "theme_exact_set_pct": 88.7,
+        "impact_exact_pct": 79.1,
+        "impact_pairs": 239,
+        "impact_nonzero_same_sign_pct": 78.3,
+        "unparsed": 0,
+        "wrong_length": 0
       },
-      "v3b_mlx": {
-        "all3_pct": 70.0, "event_v3_pct": 89.7, "impact_nonzero_same_sign_pct": 79.7
-      },
+      "v3b_mlx": {"all3_pct": 70.0, "event_v3_pct": 89.7, "impact_nonzero_same_sign_pct": 79.7},
       "per_theme_f1_cuda": [
-        {"theme": "ai_capex", "teacher_pos": 130, "v3_f1": 38, "v3b_f1": 64},
-        {"theme": "energy_oil", "teacher_pos": 111, "v3_f1": 86, "v3b_f1": 87},
-        {"theme": "supply_chain", "teacher_pos": 79, "v3_f1": 69, "v3b_f1": 77},
-        {"theme": "consumer_demand", "teacher_pos": 64, "v3_f1": 76, "v3b_f1": 77},
-        {"theme": "elections_policy", "teacher_pos": 59, "v3_f1": 67, "v3b_f1": 71},
-        {"theme": "geopolitics_war", "teacher_pos": 39, "v3_f1": 86, "v3b_f1": 87},
-        {"theme": "rates_inflation", "teacher_pos": 23, "v3_f1": 79, "v3b_f1": 83},
-        {"theme": "antitrust", "teacher_pos": 16, "v3_f1": 71, "v3b_f1": 76},
-        {"theme": "ai_policy", "teacher_pos": 12, "v3_f1": 15, "v3b_f1": 29},
-        {"theme": "crypto", "teacher_pos": 11, "v3_f1": 88, "v3b_f1": 92},
-        {"theme": "health_policy", "teacher_pos": 9, "v3_f1": 94, "v3b_f1": 95},
-        {"theme": "export_controls", "teacher_pos": 4, "v3_f1": 22, "v3b_f1": 20},
-        {"theme": "tariffs_trade", "teacher_pos": 3, "v3_f1": 67, "v3b_f1": 57},
-        {"theme": "memory_cycle", "teacher_pos": 1, "v3_f1": 0, "v3b_f1": 0}
+        {"theme": "ai_capex", "teacher_pos": 130, "v3_f1": 38, "v3b_f1": 64, "train_pos_v3_rows": 2032},
+        {"theme": "energy_oil", "teacher_pos": 111, "v3_f1": 86, "v3b_f1": 87, "train_pos_v3_rows": 4817},
+        {"theme": "supply_chain", "teacher_pos": 79, "v3_f1": 69, "v3b_f1": 77, "train_pos_v3_rows": 3521},
+        {"theme": "consumer_demand", "teacher_pos": 64, "v3_f1": 76, "v3b_f1": 77, "train_pos_v3_rows": 3105},
+        {"theme": "elections_policy", "teacher_pos": 59, "v3_f1": 67, "v3b_f1": 71, "train_pos_v3_rows": 2221},
+        {"theme": "geopolitics_war", "teacher_pos": 39, "v3_f1": 86, "v3b_f1": 87, "train_pos_v3_rows": 1139},
+        {"theme": "rates_inflation", "teacher_pos": 23, "v3_f1": 79, "v3b_f1": 83, "train_pos_v3_rows": 699},
+        {"theme": "antitrust", "teacher_pos": 16, "v3_f1": 71, "v3b_f1": 76, "train_pos_v3_rows": 922},
+        {"theme": "ai_policy", "teacher_pos": 12, "v3_f1": 15, "v3b_f1": 29, "train_pos_v3_rows": 151},
+        {"theme": "crypto", "teacher_pos": 11, "v3_f1": 88, "v3b_f1": 92, "train_pos_v3_rows": 1166},
+        {"theme": "health_policy", "teacher_pos": 9, "v3_f1": 94, "v3b_f1": 95, "train_pos_v3_rows": 1653},
+        {"theme": "export_controls", "teacher_pos": 4, "v3_f1": 22, "v3b_f1": 20, "train_pos_v3_rows": 401},
+        {"theme": "tariffs_trade", "teacher_pos": 3, "v3_f1": 67, "v3b_f1": 57, "train_pos_v3_rows": 640},
+        {"theme": "memory_cycle", "teacher_pos": 1, "v3_f1": 0, "v3b_f1": 0, "train_pos_v3_rows": 640}
       ],
       "deployment": {
         "historical_articles_relabelled": "1.78M (2018-2026)",
@@ -297,14 +226,16 @@
         "shadow_trial_articles": 15413,
         "shadow_relevance_agreement_pct": 83.8,
         "shadow_unparsed": 0
-      }
-    }
+      },
+      "reference_labels": "Teacher labels (Gemini Decision 1), not blind judgments"
+    },
+    "binary_relevance_gold_composition": {"n": 496, "two_automatic_labellers_disagreed": 276, "sampled_from_agreement": 220, "labelled_by": "One LLM judge (Claude)"}
   },
   "study4_judge_calibration": {
     "reference_pairs_n": 150,
     "judges": [
-      {"judge": "Gemma v1 rubric", "exact_pct": 62.0, "cohens_kappa": 0.414, "linear_weighted_kappa": null, "strict_g2_kappa": null},
-      {"judge": "Gemma v2 rubric (production)", "exact_pct": 79.3, "cohens_kappa": 0.670, "linear_weighted_kappa": 0.758, "strict_g2_kappa": 0.761, "pilot_kappa": 0.74},
+      {"judge": "Gemma-4-E4B v1 rubric", "exact_pct": 62.0, "cohens_kappa": 0.414, "linear_weighted_kappa": null, "strict_g2_kappa": null},
+      {"judge": "Gemma-4-E4B v2 rubric (production)", "exact_pct": 79.3, "cohens_kappa": 0.67, "linear_weighted_kappa": 0.758, "strict_g2_kappa": 0.761, "pilot_kappa": 0.74},
       {"judge": "Qwen3.8-27B v3 rubric (robustness)", "exact_pct": 73.3, "cohens_kappa": 0.575, "linear_weighted_kappa": 0.698, "strict_g2_kappa": 0.853}
     ],
     "retrieval_stability_2487_pairs": {
@@ -315,6 +246,7 @@
       "ndcg10_v3": {"dense": 0.755, "hybrid_k60": 0.781, "sparse": 0.662},
       "hybrid_minus_dense_v2_delta": {"mean": -0.005, "ci95_low": -0.043, "ci95_high": 0.033},
       "hybrid_minus_dense_v3_delta": {"mean": 0.026, "ci95_low": -0.014, "ci95_high": 0.067}
-    }
+    },
+    "reference": "150 pairs labelled by one LLM judge (Claude); the v2 rubric was revised after inspecting errors on the same pairs"
   }
 }
